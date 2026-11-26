@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuestra Boda — Atelier Boda</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tipografías Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Montserrat"', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#FAF8F5',
+            sand: '#EFEAE2',
+            gold: '#B69B74',
+            charcoal: '#2C2A29',
+            muted: '#6E6A67',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #2C2A29;
+      font-family: 'Montserrat', sans-serif;
+    }
+    /* Asegura centrado del canvas/img generado por qrcode.js */
+    #ticket-qrcode img,
+    #ticket-qrcode canvas {
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-gold/20 selection:text-charcoal">
+
+  <!-- =========================================================
+       MÚSICA FLOTANTE
+       ========================================================= -->
+  <div id="tpl-music-player" class="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-full bg-charcoal/90 px-4 py-2.5 text-ivory shadow-lg backdrop-blur-md border border-gold/30">
+    <button id="tpl-music-btn" type="button" aria-label="Reproducir o pausar música" class="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-charcoal transition hover:scale-105">
+      ♪
+    </button>
+    <span id="tpl-music-title" class="max-w-[140px] truncate text-xs font-medium tracking-wide">Nuestra Canción</span>
+  </div>
+
+  <!-- =========================================================
+       HERO: BLOQUES 1, 2, 3, 4, 5 + IMAGEN PRINCIPAL + SALUDO INVITADO
+       ========================================================= -->
+  <header class="relative min-h-screen flex items-center justify-center overflow-hidden">
+    <!-- Imagen Hero (Bloque 11 - img principal) -->
+    <img id="tpl-img-hero" src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=80" alt="Foto principal de los novios" class="absolute inset-0 h-full w-full object-cover" />
+    <div class="absolute inset-0 bg-gradient-to-b from-charcoal/55 via-charcoal/40 to-charcoal/75"></div>
+
+    <div class="relative z-10 mx-auto max-w-3xl px-6 py-20 text-center text-ivory">
+      <!-- Saludo personalizado (?inv=TOKEN) oculto por defecto -->
+      <div id="tpl-guest-badge" class="hidden mb-6 inline-block rounded-full border border-ivory/40 bg-ivory/15 px-5 py-1.5 text-xs uppercase tracking-[0.2em] backdrop-blur-sm">
+        Invitación especial para <span id="tpl-guest-name" class="font-semibold text-white"></span>
+      </div>
+
+      <p class="mb-4 text-xs uppercase tracking-[0.35em] text-ivory/80">¡Nos Casamos!</p>
+
+      <!-- 1. Nombres -->
+      <h1 id="tpl-couple-names" class="font-serif text-5xl sm:text-7xl font-normal tracking-wide leading-tight">
+        Sofía & Alejandro
+      </h1>
+
+      <div class="mx-auto my-6 h-px w-20 bg-gold"></div>
+
+      <!-- 2. Frase -->
+      <blockquote id="tpl-phrase" class="font-serif italic text-xl sm:text-2xl text-ivory/90 max-w-xl mx-auto">
+        "El amor no consiste en mirarse el uno al otro, sino en mirar juntos en la misma dirección."
+      </blockquote>
+
+      <!-- 3. Invitación -->
+      <p id="tpl-invitation-text" class="mt-6 text-sm sm:text-base font-light leading-relaxed text-ivory/85 max-w-lg mx-auto">
+        Con inmensa alegría queremos invitarte a celebrar el comienzo de nuestra nueva vida juntos.
+      </p>
+
+      <!-- 4. Fecha y 5. Hora / Ubicación corta -->
+      <div class="mt-10 inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-y border-ivory/30 py-4 px-6 text-xs sm:text-sm uppercase tracking-[0.2em]">
+        <span id="tpl-date" class="font-medium">24 de Octubre, 2026</span>
+        <span class="hidden sm:inline text-gold">•</span>
+        <span id="tpl-time">16:00 HRS</span>
+        <span class="hidden sm:inline text-gold">•</span>
+        <span id="tpl-location-short">Tarija, Bolivia</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- =========================================================
+         6. DÍAS QUE FALTAN (COUNTDOWN)
+         ========================================================= -->
+    <section id="tpl-countdown-section" class="bg-sand/60 py-16 px-6 text-center">
+      <div class="mx-auto max-w-3xl">
+        <p id="tpl-countdown-label" class="text-xs uppercase tracking-[0.3em] text-muted mb-8">Faltan pocos días para el gran sí</p>
+        <div class="grid grid-cols-4 gap-3 sm:gap-6 max-w-xl mx-auto">
+          <div class="rounded-xl bg-ivory p-4 sm:p-6 shadow-sm border border-gold/20">
+            <span id="cd-days" class="block font-serif text-3xl sm:text-5xl text-charcoal">00</span>
+            <span class="mt-1 block text-[10px] sm:text-xs uppercase tracking-widest text-muted">Días</span>
+          </div>
+          <div class="rounded-xl bg-ivory p-4 sm:p-6 shadow-sm border border-gold/20">
+            <span id="cd-hours" class="block font-serif text-3xl sm:text-5xl text-charcoal">00</span>
+            <span class="mt-1 block text-[10px] sm:text-xs uppercase tracking-widest text-muted">Horas</span>
+          </div>
+          <div class="rounded-xl bg-ivory p-4 sm:p-6 shadow-sm border border-gold/20">
+            <span id="cd-minutes" class="block font-serif text-3xl sm:text-5xl text-charcoal">00</span>
+            <span class="mt-1 block text-[10px] sm:text-xs uppercase tracking-widest text-muted">Min</span>
+          </div>
+          <div class="rounded-xl bg-ivory p-4 sm:p-6 shadow-sm border border-gold/20">
+            <span id="cd-seconds" class="block font-serif text-3xl sm:text-5xl text-charcoal">00</span>
+            <span class="mt-1 block text-[10px] sm:text-xs uppercase tracking-widest text-muted">Seg</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         7. BENDICIÓN DE LOS PADRES
+         ========================================================= -->
+    <section class="py-20 px-6 text-center">
+      <div class="mx-auto max-w-3xl">
+        <p class="text-xs uppercase tracking-[0.3em] text-gold mb-3">Con la bendición de Dios</p>
+        <p id="tpl-parents-blessing" class="font-serif italic text-xl sm:text-2xl text-charcoal mb-10">
+          Y el amor incondicional de nuestros padres
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 border-y border-gold/25 py-10">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.25em] text-muted mb-2">Padres de la Novia</p>
+            <p id="tpl-parents-bride" class="font-serif text-2xl text-charcoal">Carlos Mendoza & Elena Rojas</p>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.25em] text-muted mb-2">Padres del Novio</p>
+            <p id="tpl-parents-groom" class="font-serif text-2xl text-charcoal">Roberto Vargas & Lucía Castro</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         8. ITINERARIO (CEREMONIA, RECEPCIÓN Y LISTA DINÁMICA)
+         ========================================================= -->
+    <section class="bg-sand/40 py-20 px-6">
+      <div class="mx-auto max-w-4xl">
+        <div class="text-center mb-14">
+          <p class="text-xs uppercase tracking-[0.3em] text-gold mb-2">Detalles del Evento</p>
+          <h2 class="font-serif text-4xl sm:text-5xl text-charcoal">Dónde y Cuándo</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <!-- Ceremonia -->
+          <div class="rounded-2xl bg-ivory p-8 text-center shadow-sm border border-gold/20 flex flex-col justify-between">
+            <div>
+              <p class="text-xs uppercase tracking-[0.25em] text-gold mb-2">Ceremonia</p>
+              <h3 id="tpl-ceremony-place" class="font-serif text-3xl text-charcoal mb-2">Iglesia San Francisco</h3>
+              <p id="tpl-ceremony-time" class="text-sm font-medium text-charcoal mb-3">16:00 HRS</p>
+              <p id="tpl-ceremony-address" class="text-sm text-muted leading-relaxed mb-6">Calle La Madrid esq. Daniel Campos, Centro</p>
+            </div>
+            <a id="tpl-ceremony-map" href="#" target="_blank" rel="noopener noreferrer" class="inline-block rounded-full border border-charcoal px-6 py-2.5 text-xs uppercase tracking-[0.2em] text-charcoal transition hover:bg-charcoal hover:text-ivory">
+              Ver Mapa
+            </a>
+          </div>
+
+          <!-- Recepción -->
+          <div class="rounded-2xl bg-ivory p-8 text-center shadow-sm border border-gold/20 flex flex-col justify-between">
+            <div>
+              <p class="text-xs uppercase tracking-[0.25em] text-gold mb-2">Recepción</p>
+              <h3 id="tpl-reception-place" class="font-serif text-3xl text-charcoal mb-2">Hacienda Los Viñedos</h3>
+              <p id="tpl-reception-time" class="text-sm font-medium text-charcoal mb-3">18:30 HRS</p>
+              <p id="tpl-reception-address" class="text-sm text-muted leading-relaxed mb-6">Camino a Valle de la Concepción Km 8</p>
+            </div>
+            <a id="tpl-reception-map" href="#" target="_blank" rel="noopener noreferrer" class="inline-block rounded-full border border-charcoal px-6 py-2.5 text-xs uppercase tracking-[0.2em] text-charcoal transition hover:bg-charcoal hover:text-ivory">
+              Ver Mapa
+            </a>
+          </div>
+        </div>
+
+        <!-- Lista dinámica de itinerario -->
+        <div class="mt-14">
+          <h3 class="text-center font-serif text-2xl sm:text-3xl text-charcoal mb-8">Cronograma del Día</h3>
+          <div id="tpl-itinerary-list" class="mx-auto max-w-2xl space-y-4">
+            <!-- El motor inyecta los bloques del itinerario aquí -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         9. CÓDIGO DE VESTIMENTA
+         ========================================================= -->
+    <section class="py-20 px-6">
+      <div class="mx-auto max-w-2xl">
+        <div id="tpl-dresscode-card" class="rounded-2xl bg-sand/70 p-10 text-center border border-gold/25 shadow-sm">
+          <p class="text-xs uppercase tracking-[0.3em] text-muted mb-2">Código de Vestimenta</p>
+          <h3 id="tpl-dresscode" class="font-serif text-3xl sm:text-4xl text-charcoal mb-4">Formal / Etiqueta</h3>
+          <p id="tpl-dresscode-note" class="text-sm text-muted leading-relaxed max-w-md mx-auto mb-6">
+            Te sugerimos vestir tonos cálidos o neutros. Reservamos el color blanco exclusivamente para la novia.
+          </p>
+          <!-- Paleta dinámica -->
+          <div id="tpl-dresscode-palette" class="flex flex-wrap items-center justify-center gap-3">
+            <!-- El motor inyecta los círculos de color aquí -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         10. RECORDATORIO DE LLEGAR A TIEMPO
+         ========================================================= -->
+    <section id="tpl-punctuality-section" class="pb-16 px-6">
+      <div class="mx-auto max-w-2xl rounded-xl border border-gold/30 bg-ivory p-6 text-center">
+        <p class="text-xs uppercase tracking-[0.25em] text-gold mb-2">Puntualidad</p>
+        <p id="tpl-punctuality-text" class="text-sm text-muted leading-relaxed">
+          La ceremonia comenzará puntualmente. Te agradecemos llegar 15 minutos antes para compartir este momento con nosotros.
+        </p>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         11. SECCIÓN DE FOTOS DE LA PAREJA
+         ========================================================= -->
+    <section class="bg-sand/40 py-20 px-6">
+      <div class="mx-auto max-w-5xl">
+        <div class="text-center mb-12">
+          <h2 id="tpl-photos-title" class="font-serif text-4xl sm:text-5xl text-charcoal mb-3">Nuestra Historia</h2>
+          <p id="tpl-photos-subtitle" class="text-sm text-muted max-w-xl mx-auto">
+            Algunos de nuestros momentos favoritos antes del gran día.
+          </p>
+        </div>
+
+        <!-- Fotos principales de historia -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+          <div class="overflow-hidden rounded-2xl aspect-[4/3] bg-sand">
+            <img id="tpl-img-story1" src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=900&q=80" alt="Foto de pareja 1" class="h-full w-full object-cover transition duration-500 hover:scale-105" />
+          </div>
+          <div class="overflow-hidden rounded-2xl aspect-[4/3] bg-sand">
+            <img id="tpl-img-story2" src="https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=900&q=80" alt="Foto de pareja 2" class="h-full w-full object-cover transition duration-500 hover:scale-105" />
+          </div>
+        </div>
+
+        <!-- Galería dinámica -->
+        <div id="tpl-gallery-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <!-- El motor inyecta las imágenes adicionales aquí -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         12. SECCIÓN PARA COMPARTIR FOTOS
+         ========================================================= -->
+    <section id="tpl-share-photos-section" class="py-20 px-6 text-center">
+      <div class="mx-auto max-w-2xl">
+        <p class="text-xs uppercase tracking-[0.3em] text-gold mb-2">Recuerdos Compartidos</p>
+        <h2 id="tpl-share-photos-title" class="font-serif text-3xl sm:text-4xl text-charcoal mb-3">Comparte tus Fotos</h2>
+        <span id="tpl-share-photos-hashtag" class="inline-block font-serif italic text-2xl text-gold mb-4">#SofiYAle2026</span>
+        <p id="tpl-share-photos-text" class="text-sm text-muted leading-relaxed mb-8">
+          Queremos ver la boda a través de tus ojos. Sube tus fotos y videos a nuestro álbum compartido.
+        </p>
+        <a id="tpl-share-photos-url" href="#" target="_blank" rel="noopener noreferrer" class="inline-block rounded-full bg-charcoal px-8 py-3 text-xs uppercase tracking-[0.2em] text-ivory transition hover:bg-gold hover:text-charcoal">
+          Ir al Álbum Compartido
+        </a>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         13. RECORDATORIO SOLO PARA ADULTOS
+         ========================================================= -->
+    <section id="tpl-adults-only-section" class="pb-16 px-6">
+      <div class="mx-auto max-w-2xl rounded-xl bg-sand/60 p-6 text-center border border-gold/20">
+        <p class="text-xs uppercase tracking-[0.25em] text-charcoal mb-2">Evento Solo para Adultos</p>
+        <p id="tpl-adults-only-text" class="text-sm text-muted leading-relaxed">
+          Amamos a tus pequeños, pero hemos decidido que esta celebración sea una noche libre para adultos. ¡Gracias por tu comprensión!
+        </p>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         14. SUGERENCIA DE REGALOS
+         ========================================================= -->
+    <section class="bg-sand/40 py-20 px-6 text-center">
+      <div class="mx-auto max-w-2xl">
+        <p class="text-xs uppercase tracking-[0.3em] text-gold mb-2">Mesa de Regalos</p>
+        <h2 class="font-serif text-4xl text-charcoal mb-4">Tu Presencia es Nuestro Mejor Regalo</h2>
+        <p id="tpl-gifts-message" class="text-sm text-muted leading-relaxed mb-8">
+          Si deseas tener un detalle con nosotros, puedes hacerlo mediante transferencia o en nuestra mesa de regalos.
+        </p>
+
+        <div class="rounded-2xl bg-ivory p-8 shadow-sm border border-gold/20 mb-8 text-sm space-y-2">
+          <p><span class="text-muted">Banco:</span> <span id="tpl-gifts-bank" class="font-medium text-charcoal">Banco Nacional</span></p>
+          <p><span class="text-muted">Titular:</span> <span id="tpl-gifts-holder" class="font-medium text-charcoal">Sofía Mendoza / Alejandro Vargas</span></p>
+          <p><span class="text-muted">Cuenta:</span> <span id="tpl-gifts-account" class="font-medium text-charcoal">1000-2345-6789</span></p>
+        </div>
+
+        <a id="tpl-gifts-registry" href="#" target="_blank" rel="noopener noreferrer" class="inline-block rounded-full border border-charcoal px-8 py-3 text-xs uppercase tracking-[0.2em] text-charcoal transition hover:bg-charcoal hover:text-ivory">
+          Ver Mesa de Regalos
+        </a>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         15. CONFIRMACIÓN DE ASISTENCIA (RSVP) + TICKET QR
+         ========================================================= -->
+    <section id="tpl-rsvp-section" class="py-20 px-6">
+      <div class="mx-auto max-w-xl">
+        <div class="text-center mb-10">
+          <p class="text-xs uppercase tracking-[0.3em] text-gold mb-2">Confirmación</p>
+          <h2 class="font-serif text-4xl sm:text-5xl text-charcoal mb-3">Confirma tu Asistencia</h2>
+          <p class="text-xs uppercase tracking-[0.2em] text-muted mb-3">
+            Confirmar antes del <span id="tpl-rsvp-deadline" class="font-semibold text-charcoal">10 de Octubre, 2026</span>
+          </p>
+          <p id="tpl-rsvp-note" class="text-sm text-muted">
+            Por favor completa el formulario para reservar tus pases y generar tu ticket de ingreso.
+          </p>
+        </div>
+
+        <!-- Formulario RSVP -->
+        <form id="rsvp-form" class="rounded-2xl bg-ivory p-8 shadow-sm border border-gold/25 space-y-5">
+          <div>
+            <label for="rsvp-name" class="block text-xs uppercase tracking-wider text-muted mb-1.5">Nombre completo</label>
+            <input id="rsvp-name" name="name" type="text" required placeholder="Ej. María Fernández" class="w-full rounded-lg border border-gold/30 bg-white px-4 py-2.5 text-sm focus:border-charcoal focus:outline-none" />
+          </div>
+
+          <div>
+            <label for="rsvp-contact" class="block text-xs uppercase tracking-wider text-muted mb-1.5">Teléfono o Correo</label>
+            <input id="rsvp-contact" name="contact" type="text" required placeholder="Ej. +591 70000000" class="w-full rounded-lg border border-gold/30 bg-white px-4 py-2.5 text-sm focus:border-charcoal focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="rsvp-status" class="block text-xs uppercase tracking-wider text-muted mb-1.5">¿Asistirás?</label>
+              <select id="rsvp-status" name="status" required class="w-full rounded-lg border border-gold/30 bg-white px-4 py-2.5 text-sm focus:border-charcoal focus:outline-none">
+                <option value="confirmed">Sí, asistiré</option>
+                <option value="declined">No podré asistir</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="rsvp-passes" class="block text-xs uppercase tracking-wider text-muted mb-1.5">N° de Pases</label>
+              <input id="rsvp-passes" name="passes" type="number" min="1" max="10" value="1" required class="w-full rounded-lg border border-gold/30 bg-white px-4 py-2.5 text-sm focus:border-charcoal focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label for="rsvp-dietary" class="block text-xs uppercase tracking-wider text-muted mb-1.5">Restricciones alimentarias (opcional)</label>
+            <input id="rsvp-dietary" name="dietary" type="text" placeholder="Ej. Vegetariano, sin gluten..." class="w-full rounded-lg border border-gold/30 bg-white px-4 py-2.5 text-sm focus:border-charcoal focus:outline-none" />
+          </div>
+
+          <div>
+            <label for="rsvp-message" class="block text-xs uppercase tracking-wider text-muted mb-1.5">Mensaje para los novios (opcional)</label>
+            <textarea id="rsvp-message" name="message" rows="3" placeholder="Déjanos tus buenos deseos..." class="w-full rounded-lg border border-gold/30 bg-white px-4 py-2.5 text-sm focus:border-charcoal focus:outline-none"></textarea>
+          </div>
+
+          <button type="submit" class="w-full rounded-full bg-charcoal py-3.5 text-xs uppercase tracking-[0.25em] text-ivory transition hover:bg-gold hover:text-charcoal">
+            Confirmar Asistencia
+          </button>
+        </form>
+
+        <!-- Ticket QR Generado (oculto por defecto hasta confirmar) -->
+        <div id="rsvp-ticket-wrapper" class="hidden mt-8 rounded-2xl bg-charcoal p-8 text-center text-ivory shadow-lg border border-gold/40">
+          <p class="text-xs uppercase tracking-[0.3em] text-gold mb-2">Pase de Ingreso Confirmado</p>
+          <span id="ticket-code-badge" class="inline-block rounded-full bg-gold/20 px-4 py-1 text-xs font-mono tracking-widest text-gold mb-4"></span>
+          <h3 id="ticket-guest-name" class="font-serif text-3xl text-white mb-1"></h3>
+          <p id="ticket-passes" class="text-xs uppercase tracking-[0.2em] text-ivory/80 mb-6"></p>
+
+          <div id="ticket-qrcode" class="inline-block rounded-xl bg-white p-4"></div>
+
+          <p class="mt-5 text-xs text-ivory/70">Presenta este código QR en la recepción del evento.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       16. AGRADECIMIENTO Y 17. MENSAJE DE DESPEDIDA
+       ========================================================= -->
+  <footer class="bg-charcoal py-16 px-6 text-center text-ivory">
+    <div class="mx-auto max-w-2xl space-y-6">
+      <!-- 16. Agradecimiento -->
+      <p id="tpl-thankyou-text" class="font-serif italic text-2xl sm:text-3xl text-ivory/95">
+        Gracias por ser parte de nuestra historia y acompañarnos en el día más especial de nuestras vidas.
+      </p>
+
+      <div class="mx-auto h-px w-16 bg-gold/60"></div>
+
+      <!-- 17. Mensaje de despedida -->
+      <p id="tpl-farewell-text" class="text-xs uppercase tracking-[0.3em] text-gold">
+        ¡Nos vemos muy pronto para celebrar!
+      </p>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       SCRIPTS OBLIGATORIOS
+       ========================================================= -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script type="module" src="../js/boda-engine.js"></script>
+</body>
+</html>

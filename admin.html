@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier Boda — Admin CMS Multi-Boda</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#FAF7F2',
+            cream: '#F2ECE1',
+            charcoal: '#1C1B19',
+            champagne: '#C5A059',
+            champagneDark: '#A6833E',
+            olive: '#6B705C',
+            oliveLight: '#ECEFE8'
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Montserrat"', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            editorial: '0 22px 50px -15px rgba(28, 27, 25, 0.08)',
+            gold: '0 12px 30px -10px rgba(197, 160, 89, 0.38)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #1C1B19;
+      font-family: 'Montserrat', sans-serif;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #FAF7F2; }
+    ::-webkit-scrollbar-thumb { background: #D7C29E; border-radius: 9999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-champagne/30 selection:text-charcoal">
+
+  <!-- ===================================================================== -->
+  <!-- TOP BAR: BRAND + SELECTOR DE BODA + NUEVA BODA                        -->
+  <!-- ===================================================================== -->
+  <header class="fixed top-0 inset-x-0 z-50 bg-ivory/95 backdrop-blur-md border-b border-champagne/25">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-full border border-champagne/60 flex items-center justify-center bg-charcoal text-champagne">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-serif text-lg leading-none font-semibold tracking-wide text-charcoal">Atelier Boda</span>
+          <span class="text-[9px] uppercase tracking-[0.24em] text-charcoal/55 mt-0.5">Admin CMS Multi-Boda</span>
+        </div>
+      </div>
+
+      <!-- Wedding Switcher -->
+      <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-center">
+        <div class="relative flex items-center bg-white rounded-full border border-champagne/40 pl-3.5 pr-2 py-1 shadow-sm">
+          <i data-lucide="heart" class="w-3.5 h-3.5 text-champagne mr-2 shrink-0"></i>
+          <select id="wedding-selector" onchange="selectWedding(this.value)" class="bg-transparent text-xs font-semibold text-charcoal focus:outline-none pr-6 max-w-[200px] sm:max-w-[260px] truncate cursor-pointer"></select>
+        </div>
+        <button onclick="openNewWeddingModal()" class="px-3.5 py-2 rounded-full bg-charcoal hover:bg-champagne hover:text-charcoal text-ivory text-[11px] font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Nueva Boda</span>
+        </button>
+      </div>
+
+      <!-- Sync Status -->
+      <div class="hidden md:flex items-center gap-2 shrink-0">
+        <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium bg-oliveLight text-olive border border-olive/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-olive animate-pulse"></span>
+          <span id="sync-badge-text">Conectando...</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT                                                          -->
+  <!-- ===================================================================== -->
+  <main class="pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+
+    <!-- HEADER + ACCESS BAR FOR SELECTED WEDDING -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div>
+        <span id="active-wedding-id-badge" class="text-[11px] uppercase tracking-[0.28em] text-champagne font-semibold">ID: —</span>
+        <h1 id="active-wedding-title" class="font-serif text-4xl sm:text-5xl font-light text-charcoal mt-0.5">Cargando...</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a id="open-live-template-btn" href="#" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-full bg-charcoal hover:bg-champagne hover:text-charcoal text-ivory text-xs uppercase tracking-[0.16em] font-medium transition-colors inline-flex items-center gap-2">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span>Abrir Plantilla</span>
+        </a>
+        <button onclick="askDeleteWedding()" class="px-4 py-2.5 rounded-full border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-medium transition-colors inline-flex items-center gap-1.5" title="Eliminar esta boda">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Eliminar Boda</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- CARD: ENLACE ÚNICO PARA EL PANEL DE NOVIOS + PLANTILLA ASIGNADA -->
+    <div class="bg-white rounded-3xl border border-champagne/35 shadow-editorial p-5 sm:p-6 mb-8 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+      <div class="lg:col-span-7 min-w-0">
+        <div class="flex items-center gap-2 mb-1">
+          <i data-lucide="key-round" class="w-3.5 h-3.5 text-champagne"></i>
+          <span class="text-[10px] uppercase tracking-[0.22em] text-champagneDark font-semibold">Acceso Privado — Panel de Novios</span>
+        </div>
+        <p id="admin-couple-panel-url" class="text-xs font-mono text-charcoal/85 bg-ivory px-3.5 py-2.5 rounded-xl border border-champagne/25 truncate select-all"></p>
+        <div class="flex flex-wrap items-center gap-2 mt-3">
+          <button type="button" onclick="copyCouplePanelLink()" class="px-3.5 py-1.5 rounded-xl bg-charcoal hover:bg-champagne hover:text-charcoal text-ivory text-[11px] font-medium transition-colors inline-flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copiar Link</span>
+          </button>
+          <button type="button" onclick="sendCouplePanelWhatsApp()" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-800 text-[11px] font-medium transition-colors inline-flex items-center gap-1.5">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+            <span>Enviar por WhatsApp</span>
+          </button>
+          <button type="button" onclick="regenerateCoupleKey()" class="px-3 py-1.5 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-600 text-[11px] font-medium transition-colors inline-flex items-center gap-1.5" title="Invalida el enlace anterior">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+            <span>Regenerar clave</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 lg:border-l lg:border-champagne/20 lg:pl-5 space-y-2.5">
+        <label class="block text-[10px] uppercase tracking-[0.2em] text-charcoal/60 font-semibold">Plantilla HTML Vinculada (en /plantillas/)</label>
+        <div class="flex gap-2">
+          <input id="adm-template-file" type="text" placeholder="editorial.html" class="flex-1 px-3.5 py-2 rounded-xl bg-ivory border border-champagne/30 text-xs font-mono focus:outline-none focus:border-champagne" />
+          <button type="button" onclick="saveTemplateFile()" class="px-4 py-2 rounded-xl bg-champagne hover:bg-champagneDark text-charcoal text-xs font-semibold transition-colors">
+            Vincular
+          </button>
+        </div>
+        <p class="text-[10px] text-charcoal/50">Al subir un nuevo archivo HTML a tu carpeta <code class="font-mono">/plantillas/</code>, escribe su nombre aquí para vincularlo.</p>
+      </div>
+    </div>
+
+    <!-- ADMIN TABS LAYOUT -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Sidebar -->
+      <aside class="lg:col-span-3 bg-white rounded-3xl border border-champagne/30 p-3 shadow-editorial flex lg:flex-col gap-2 overflow-x-auto lg:sticky lg:top-24">
+        <button id="admin-nav-event" onclick="switchAdminTab('event')" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-xs font-medium transition-all whitespace-nowrap text-left">
+          <i data-lucide="calendar-heart" class="w-4 h-4 shrink-0"></i>
+          <span>Contenido de la Boda (17 Bloques)</span>
+        </button>
+        <button id="admin-nav-images" onclick="switchAdminTab('images')" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-xs font-medium transition-all whitespace-nowrap text-left">
+          <i data-lucide="image" class="w-4 h-4 shrink-0"></i>
+          <span>Gestor de Imágenes</span>
+        </button>
+        <button id="admin-nav-guests" onclick="switchAdminTab('guests')" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl text-xs font-medium transition-all whitespace-nowrap text-left">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span>Invitados, Carga Masiva y Enlaces</span>
+        </button>
+      </aside>
+
+      <!-- Tab Content -->
+      <div class="lg:col-span-9">
+
+        <!-- =============================================================== -->
+        <!-- PESTAÑA 1: 17 BLOQUES EN EL ORDEN SOLICITADO                    -->
+        <!-- =============================================================== -->
+        <div id="admin-tab-event" class="bg-white rounded-3xl border border-champagne/30 shadow-editorial p-6 sm:p-8">
+          <form id="admin-event-form" onsubmit="saveAdminEventData(event)" class="space-y-8">
+
+            <!-- 01. NOMBRES & 02. FRASE & 03. INVITACIÓN -->
+            <div class="space-y-4">
+              <div class="border-b border-champagne/20 pb-2.5 flex items-center justify-between">
+                <h3 class="font-serif text-2xl text-charcoal">01 – 03. Nombres, Frase e Invitación</h3>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/65 font-semibold mb-1.5">1. Nombres</label>
+                  <input id="adm-couple-names" type="text" required placeholder="Ej. Sofía & Mateo" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/65 font-semibold mb-1.5">2. Frase</label>
+                  <input id="adm-phrase" type="text" placeholder="Ej. El amor es la mayor aventura" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/65 font-semibold mb-1.5">3. Invitación</label>
+                <textarea id="adm-invitation-text" rows="3" placeholder="Texto principal de bienvenida e invitación..." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm"></textarea>
+              </div>
+            </div>
+
+            <!-- 04. FECHA, 05. HORA & 06. DÍAS QUE FALTAN -->
+            <div class="space-y-4">
+              <div class="border-b border-champagne/20 pb-2.5">
+                <h3 class="font-serif text-2xl text-charcoal">04 – 06. Fecha, Hora y Días que faltan</h3>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/65 font-semibold mb-1.5">4. Fecha</label>
+                  <input id="adm-date" type="date" required class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/65 font-semibold mb-1.5">5. Hora</label>
+                  <input id="adm-time" type="time" required class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/65 font-semibold mb-1.5">Ubicación Corta</label>
+                  <input id="adm-location-short" type="text" placeholder="Ej. Hacienda San Miguel" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                </div>
+              </div>
+              <div class="bg-ivory/80 rounded-2xl p-4 border border-champagne/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                  <input id="adm-countdown-enabled" type="checkbox" class="w-4 h-4 accent-[#C5A059] rounded" />
+                  <span class="text-xs font-semibold text-charcoal">6. Mostrar contador "Días que faltan"</span>
+                </label>
+                <input id="adm-countdown-label" type="text" placeholder="Texto del contador (ej. Faltan pocos días)" class="sm:w-72 px-3.5 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+              </div>
+            </div>
+
+            <!-- 07. BENDICIÓN DE LOS PADRES -->
+            <div class="space-y-4">
+              <div class="border-b border-champagne/20 pb-2.5">
+                <h3 class="font-serif text-2xl text-charcoal">07. Bendición de los padres</h3>
+              </div>
+              <div>
+                <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/65 font-semibold mb-1.5">Texto de bendición</label>
+                <textarea id="adm-parents-blessing" rows="2" placeholder="Con la bendición de Dios y de nuestros padres..." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm"></textarea>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1.5">Padres de la Novia</label>
+                  <input id="adm-parents-bride" type="text" placeholder="Ej. Carlos Valenzuela & Elena Ríos" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1.5">Padres del Novio</label>
+                  <input id="adm-parents-groom" type="text" placeholder="Ej. Roberto Mendoza & Patricia Silva" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 08. ITINERARIO (LUGARES + LÍNEA DE TIEMPO) -->
+            <div class="space-y-4">
+              <div class="border-b border-champagne/20 pb-2.5 flex items-center justify-between">
+                <h3 class="font-serif text-2xl text-charcoal">08. Itinerario</h3>
+                <button type="button" onclick="addItineraryRow()" class="px-3.5 py-1.5 rounded-full bg-ivory hover:bg-champagne hover:text-charcoal border border-champagne/40 text-xs font-medium transition-colors">
+                  + Agregar Momento
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-ivory/80 p-4 rounded-2xl border border-champagne/20 space-y-2.5">
+                  <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-champagne">Ceremonia</span>
+                  <input id="adm-ceremony-place" type="text" placeholder="Lugar" class="w-full px-3.5 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                  <input id="adm-ceremony-time" type="text" placeholder="Horario" class="w-full px-3.5 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                  <input id="adm-ceremony-address" type="text" placeholder="Dirección" class="w-full px-3.5 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                  <input id="adm-ceremony-map" type="url" placeholder="Link Google Maps" class="w-full px-3.5 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                </div>
+                <div class="bg-ivory/80 p-4 rounded-2xl border border-champagne/20 space-y-2.5">
+                  <span class="text-[10px] font-semibold uppercase tracking-[0.2em] text-champagne">Recepción</span>
+                  <input id="adm-reception-place" type="text" placeholder="Lugar" class="w-full px-3.5 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                  <input id="adm-reception-time" type="text" placeholder="Horario" class="w-full px-3.5 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                  <input id="adm-reception-address" type="text" placeholder="Dirección" class="w-full px-3.5 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                  <input id="adm-reception-map" type="url" placeholder="Link Google Maps" class="w-full px-3.5 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                </div>
+              </div>
+              <div id="adm-itinerary-editor" class="space-y-2.5"></div>
+            </div>
+
+            <!-- 09. CÓDIGO DE VESTIMENTA -->
+            <div class="space-y-4">
+              <div class="border-b border-champagne/20 pb-2.5">
+                <h3 class="font-serif text-2xl text-charcoal">09. Código de vestimenta</h3>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1.5">Título</label>
+                  <input id="adm-dresscode" type="text" placeholder="Ej. Formal / Etiqueta Rigurosa" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1.5">Color Principal del Bloque</label>
+                  <div class="flex items-center gap-2.5">
+                    <input id="adm-dresscode-color" type="color" oninput="syncDressCodeColor('picker')" class="w-12 h-10 rounded-xl border border-champagne/30 bg-ivory cursor-pointer p-1" />
+                    <input id="adm-dresscode-color-hex" type="text" oninput="syncDressCodeColor('hex')" maxlength="7" class="flex-1 px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm font-mono uppercase" />
+                  </div>
+                </div>
+              </div>
+              <textarea id="adm-dresscode-note" rows="2" placeholder="Indicaciones para invitados..." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm"></textarea>
+              <div class="bg-ivory/80 rounded-2xl p-4 border border-champagne/20">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-charcoal/70">Paleta de Colores Sugerida</span>
+                  <button type="button" onclick="addPaletteColorRow()" class="px-3 py-1.5 rounded-full bg-white hover:bg-champagne hover:text-charcoal border border-champagne/40 text-xs font-medium transition-colors">
+                    + Añadir Color
+                  </button>
+                </div>
+                <div id="adm-dresscode-palette-editor" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+              </div>
+            </div>
+
+            <!-- 10. RECORDATORIO DE LLEGAR A TIEMPO -->
+            <div class="space-y-3">
+              <div class="border-b border-champagne/20 pb-2.5 flex items-center justify-between">
+                <h3 class="font-serif text-2xl text-charcoal">10. Recordatorio de llegar a tiempo</h3>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium">
+                  <input id="adm-punctuality-enabled" type="checkbox" class="w-4 h-4 accent-[#C5A059] rounded" />
+                  <span>Mostrar</span>
+                </label>
+              </div>
+              <textarea id="adm-punctuality-text" rows="2" placeholder="Ej. Agradecemos tu puntualidad. La ceremonia comenzará exactamente a la hora indicada." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm"></textarea>
+            </div>
+
+            <!-- 11. SECCIÓN DE FOTOS DE LA PAREJA -->
+            <div class="space-y-3">
+              <div class="border-b border-champagne/20 pb-2.5 flex items-center justify-between">
+                <h3 class="font-serif text-2xl text-charcoal">11. Sección de fotos de la pareja</h3>
+                <button type="button" onclick="switchAdminTab('images')" class="px-3.5 py-1.5 rounded-full bg-ivory hover:bg-champagne hover:text-charcoal border border-champagne/40 text-xs font-medium transition-colors">
+                  Administrar Fotos →
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input id="adm-photos-title" type="text" placeholder="Título (ej. Nuestra Historia en Fotos)" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                <input id="adm-photos-subtitle" type="text" placeholder="Subtítulo breve" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+              </div>
+            </div>
+
+            <!-- 12. SECCIÓN PARA COMPARTIR FOTOS -->
+            <div class="space-y-3">
+              <div class="border-b border-champagne/20 pb-2.5 flex items-center justify-between">
+                <h3 class="font-serif text-2xl text-charcoal">12. Sección para compartir fotos</h3>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium">
+                  <input id="adm-share-photos-enabled" type="checkbox" class="w-4 h-4 accent-[#C5A059] rounded" />
+                  <span>Mostrar</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input id="adm-share-photos-title" type="text" placeholder="Título (ej. Comparte tus fotos del día)" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                <input id="adm-share-photos-hashtag" type="text" placeholder="Hashtag (ej. #BodaSofiaYMateo)" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+              </div>
+              <textarea id="adm-share-photos-text" rows="2" placeholder="Instrucciones para que los invitados suban sus fotos..." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm"></textarea>
+              <input id="adm-share-photos-url" type="url" placeholder="Link del álbum compartido (Google Photos, Drive, WedShoots...)" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+            </div>
+
+            <!-- 13. RECORDATORIO DE INVITACIÓN SOLO PARA ADULTOS -->
+            <div class="space-y-3">
+              <div class="border-b border-champagne/20 pb-2.5 flex items-center justify-between">
+                <h3 class="font-serif text-2xl text-charcoal">13. Recordatorio de invitación solo para adultos</h3>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium">
+                  <input id="adm-adults-only-enabled" type="checkbox" class="w-4 h-4 accent-[#C5A059] rounded" />
+                  <span>Mostrar</span>
+                </label>
+              </div>
+              <textarea id="adm-adults-only-text" rows="2" placeholder="Ej. Amamos a los niños, pero deseamos que disfrutes una noche especial. Evento exclusivo para adultos." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm"></textarea>
+            </div>
+
+            <!-- 14. SUGERENCIA DE REGALOS -->
+            <div class="space-y-4">
+              <div class="border-b border-champagne/20 pb-2.5">
+                <h3 class="font-serif text-2xl text-charcoal">14. Sugerencia de regalos</h3>
+              </div>
+              <textarea id="adm-gifts-message" rows="2" placeholder="Mensaje sobre regalos o lluvia de sobres..." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm"></textarea>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input id="adm-gifts-bank" type="text" placeholder="Banco" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                <input id="adm-gifts-holder" type="text" placeholder="Titular" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                <input id="adm-gifts-account" type="text" placeholder="Cuenta / CLABE / Alias" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm font-mono" />
+                <input id="adm-gifts-registry" type="url" placeholder="Link Lista de Regalos Online" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+              </div>
+            </div>
+
+            <!-- 15. CONFIRMACIÓN DE ASISTENCIA -->
+            <div class="space-y-3">
+              <div class="border-b border-champagne/20 pb-2.5 flex items-center justify-between">
+                <h3 class="font-serif text-2xl text-charcoal">15. Confirmación de asistencia (RSVP)</h3>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium">
+                  <input id="adm-rsvp-enabled" type="checkbox" class="w-4 h-4 accent-[#C5A059] rounded" />
+                  <span>Habilitado</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1.5">Fecha límite de confirmación</label>
+                  <input id="adm-rsvp-deadline" type="date" class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1.5">Instrucciones para invitados</label>
+                  <input id="adm-rsvp-note" type="text" placeholder="Ej. Por favor confirma antes de la fecha indicada." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 16. AGRADECIMIENTO & 17. MENSAJE DE DESPEDIDA -->
+            <div class="space-y-4">
+              <div class="border-b border-champagne/20 pb-2.5">
+                <h3 class="font-serif text-2xl text-charcoal">16 – 17. Agradecimiento y Mensaje de despedida</h3>
+              </div>
+              <div>
+                <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/65 font-semibold mb-1.5">16. Agradecimiento</label>
+                <textarea id="adm-thankyou-text" rows="2" placeholder="Gracias por ser parte de nuestra historia..." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/65 font-semibold mb-1.5">17. Mensaje de despedida</label>
+                <textarea id="adm-farewell-text" rows="2" placeholder="¡Te esperamos para celebrar juntos! Con amor, Sofía & Mateo." class="w-full px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm"></textarea>
+              </div>
+            </div>
+
+            <!-- MÚSICA DE FONDO (EXTRA) -->
+            <div class="bg-ivory/80 rounded-2xl p-5 border border-champagne/20 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                  <input id="adm-music-enabled" type="checkbox" class="w-4 h-4 accent-[#C5A059] rounded" />
+                  <span class="text-xs font-semibold text-charcoal">Música de fondo en la invitación</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <select id="adm-music-source" onchange="onMusicSourceChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-champagne/30 text-sm">
+                  <option value="claro_de_luna">Claro de Luna</option>
+                  <option value="vals_nupcial">Vals Nupcial</option>
+                  <option value="atardecer_toscana">Atardecer en Toscana</option>
+                  <option value="canon_romantico">Canon Romántico</option>
+                  <option value="custom">Canción Personalizada (URL)</option>
+                </select>
+                <input id="adm-music-title" type="text" placeholder="Nombre visible en el reproductor" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-champagne/30 text-sm" />
+              </div>
+              <div id="adm-music-custom-box" class="hidden">
+                <input id="adm-music-custom-url" type="url" placeholder="https://ejemplo.com/cancion.mp3" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-champagne/30 text-xs font-mono" />
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-champagne/20 flex justify-end">
+              <button type="submit" class="px-8 py-3.5 rounded-full bg-charcoal hover:bg-champagne hover:text-charcoal text-ivory text-xs uppercase tracking-[0.22em] font-semibold transition-all shadow-editorial">
+                Guardar Cambios en Vivo
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- PESTAÑA 2: GESTOR DE IMÁGENES                                   -->
+        <!-- =============================================================== -->
+        <div id="admin-tab-images" class="hidden space-y-6">
+          <div class="bg-white rounded-3xl border border-champagne/30 shadow-editorial p-6 sm:p-8">
+            <h3 class="font-serif text-3xl text-charcoal mb-1">Fotografías Principales</h3>
+            <p class="text-xs text-charcoal/60 mb-6">Pega una URL directa o sube una foto local (se comprime automáticamente en JPEG).</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="bg-ivory rounded-2xl p-4 border border-champagne/25 space-y-3">
+                <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-champagne block">Portada Hero</span>
+                <img id="adm-prev-hero" src="" alt="Hero" class="w-full h-36 object-cover rounded-xl bg-charcoal/10" />
+                <div class="flex gap-1.5">
+                  <input id="adm-url-hero" type="url" placeholder="https://..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                  <button type="button" onclick="updateMainImageUrl('hero', document.getElementById('adm-url-hero').value)" class="px-3 py-2 rounded-xl bg-charcoal text-ivory text-xs">OK</button>
+                </div>
+                <label class="block w-full text-center py-2 rounded-xl border border-dashed border-champagne/60 hover:bg-white cursor-pointer text-xs text-charcoal/80 transition-colors">
+                  Subir archivo local
+                  <input type="file" accept="image/*" class="hidden" onchange="handleLocalImageUpload(event, 'hero')" />
+                </label>
+              </div>
+
+              <div class="bg-ivory rounded-2xl p-4 border border-champagne/25 space-y-3">
+                <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-champagne block">Pareja (Foto 1)</span>
+                <img id="adm-prev-story1" src="" alt="Foto 1" class="w-full h-36 object-cover rounded-xl bg-charcoal/10" />
+                <div class="flex gap-1.5">
+                  <input id="adm-url-story1" type="url" placeholder="https://..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                  <button type="button" onclick="updateMainImageUrl('story1', document.getElementById('adm-url-story1').value)" class="px-3 py-2 rounded-xl bg-charcoal text-ivory text-xs">OK</button>
+                </div>
+                <label class="block w-full text-center py-2 rounded-xl border border-dashed border-champagne/60 hover:bg-white cursor-pointer text-xs text-charcoal/80 transition-colors">
+                  Subir archivo local
+                  <input type="file" accept="image/*" class="hidden" onchange="handleLocalImageUpload(event, 'story1')" />
+                </label>
+              </div>
+
+              <div class="bg-ivory rounded-2xl p-4 border border-champagne/25 space-y-3">
+                <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-champagne block">Pareja (Foto 2)</span>
+                <img id="adm-prev-story2" src="" alt="Foto 2" class="w-full h-36 object-cover rounded-xl bg-charcoal/10" />
+                <div class="flex gap-1.5">
+                  <input id="adm-url-story2" type="url" placeholder="https://..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+                  <button type="button" onclick="updateMainImageUrl('story2', document.getElementById('adm-url-story2').value)" class="px-3 py-2 rounded-xl bg-charcoal text-ivory text-xs">OK</button>
+                </div>
+                <label class="block w-full text-center py-2 rounded-xl border border-dashed border-champagne/60 hover:bg-white cursor-pointer text-xs text-charcoal/80 transition-colors">
+                  Subir archivo local
+                  <input type="file" accept="image/*" class="hidden" onchange="handleLocalImageUpload(event, 'story2')" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-champagne/30 shadow-editorial p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h3 class="font-serif text-3xl text-charcoal">Galería de Fotos de la Pareja</h3>
+                <p class="text-xs text-charcoal/60 mt-0.5">Se muestra en el bloque 11 de cualquier plantilla vinculada.</p>
+              </div>
+              <label class="px-4 py-2.5 rounded-full bg-champagne hover:bg-champagneDark text-charcoal text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 self-start sm:self-auto">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Subir Foto Local</span>
+                <input type="file" accept="image/*" class="hidden" onchange="handleLocalImageUpload(event, 'gallery')" />
+              </label>
+            </div>
+
+            <div class="flex gap-2 mb-6">
+              <input id="adm-new-gallery-url" type="url" placeholder="Pegar URL de nueva fotografía..." class="flex-1 px-4 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-xs focus:outline-none focus:border-champagne" />
+              <button type="button" onclick="addGalleryUrl()" class="px-5 py-2.5 rounded-xl bg-charcoal hover:bg-champagne hover:text-charcoal text-ivory text-xs font-medium transition-colors">
+                Agregar URL
+              </button>
+            </div>
+
+            <div id="adm-gallery-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- PESTAÑA 3: INVITADOS, CARGA MASIVA Y ENLACES                    -->
+        <!-- =============================================================== -->
+        <div id="admin-tab-guests" class="hidden space-y-6">
+          <!-- Dominio Base -->
+          <div class="bg-white rounded-3xl border border-champagne/30 shadow-editorial p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h4 class="font-serif text-2xl text-charcoal">Dominio Base de tu Hosting</h4>
+                <p class="text-xs text-charcoal/60 mt-0.5">Se usa para armar los enlaces a plantillas (<code class="font-mono">/plantillas/...</code>) y al Panel de Novios.</p>
+              </div>
+              <div class="flex gap-2 w-full sm:w-auto sm:min-w-[340px]">
+                <input id="adm-base-url" type="url" placeholder="https://tudominio.com" class="flex-1 px-3.5 py-2 rounded-xl bg-ivory border border-champagne/30 text-xs font-mono focus:outline-none focus:border-champagne" />
+                <button type="button" onclick="saveBaseUrl()" class="px-4 py-2 rounded-xl bg-charcoal hover:bg-champagne hover:text-charcoal text-ivory text-xs font-medium transition-colors whitespace-nowrap">
+                  Guardar URL
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Carga Masiva -->
+          <div class="bg-white rounded-3xl border border-champagne/30 shadow-editorial p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-champagne/20 mb-5">
+              <div>
+                <span class="text-[11px] uppercase tracking-[0.22em] text-champagne font-semibold">Importación Rápida</span>
+                <h3 class="font-serif text-3xl text-charcoal mt-0.5">Carga Masiva de Invitados</h3>
+                <p class="text-xs text-charcoal/60 mt-1">Una línea por invitado: <code class="bg-ivory px-1.5 py-0.5 rounded font-mono">Nombre, Pases</code> o <code class="bg-ivory px-1.5 py-0.5 rounded font-mono">Nombre - Pases</code> (teléfono opcional).</p>
+              </div>
+              <button type="button" onclick="fillBulkExample()" class="px-3.5 py-2 rounded-full border border-champagne/45 hover:bg-ivory text-xs font-medium text-charcoal whitespace-nowrap self-start sm:self-auto">
+                Cargar ejemplo
+              </button>
+            </div>
+
+            <textarea
+              id="bulk-guests-textarea"
+              rows="4"
+              oninput="parseBulkPreview()"
+              placeholder="Roberto y Claudia Vega, 2
+Familia López - 4
+Andrea Quiroga, 1, +59170000000"
+              class="w-full px-4 py-3 rounded-2xl bg-ivory border border-champagne/30 focus:border-champagne focus:outline-none text-xs font-mono leading-relaxed"
+            ></textarea>
+
+            <div id="bulk-preview-container" class="hidden mt-5">
+              <div class="flex items-center justify-between mb-3">
+                <span id="bulk-preview-count" class="text-xs font-semibold text-olive"></span>
+                <button type="button" onclick="importBulkGuests()" class="px-5 py-2.5 rounded-full bg-champagne hover:bg-champagneDark text-charcoal text-xs font-semibold uppercase tracking-[0.16em] transition-colors flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>Importar Todos</span>
+                </button>
+              </div>
+              <div class="overflow-x-auto rounded-2xl border border-champagne/25">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-ivory border-b border-champagne/20 text-[10px] uppercase tracking-[0.16em] text-charcoal/60">
+                      <th class="py-2.5 px-4">Invitado / Familia</th>
+                      <th class="py-2.5 px-3">Pases</th>
+                      <th class="py-2.5 px-3">Teléfono</th>
+                      <th class="py-2.5 px-3">Token</th>
+                      <th class="py-2.5 px-4">Código BODA</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bulk-preview-tbody" class="divide-y divide-champagne/15 bg-white"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabla de Invitados -->
+          <div class="bg-white rounded-3xl border border-champagne/30 shadow-editorial overflow-hidden">
+            <div class="p-6 sm:p-8 border-b border-champagne/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 class="font-serif text-3xl text-charcoal">Lista de Invitados y Enlaces</h3>
+                <p class="text-xs text-charcoal/60 mt-1">Cada enlace incluye <code class="font-mono">?boda=ID&inv=TOKEN</code> apuntando a la plantilla vinculada.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button onclick="exportGuestsCSV()" class="px-4 py-2.5 rounded-full border border-champagne/50 hover:bg-ivory text-charcoal text-xs font-medium transition-colors flex items-center gap-1.5">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-champagne"></i>
+                  <span>Exportar CSV</span>
+                </button>
+                <button onclick="openGuestModal()" class="px-5 py-2.5 rounded-full bg-charcoal hover:bg-champagne hover:text-charcoal text-ivory text-xs font-medium transition-colors flex items-center gap-1.5">
+                  <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                  <span>Agregar Invitado</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-4 sm:px-8 bg-ivory/60 border-b border-champagne/15">
+              <div class="relative max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="admin-guest-search" type="text" oninput="renderAdminGuestList()" placeholder="Filtrar por nombre, código o token..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-champagne/30 text-xs focus:outline-none focus:border-champagne" />
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-ivory/80 border-b border-champagne/20 text-[10px] uppercase tracking-[0.18em] text-charcoal/60">
+                    <th class="py-3.5 px-6 font-semibold">Invitado & Código</th>
+                    <th class="py-3.5 px-3 font-semibold">Pases</th>
+                    <th class="py-3.5 px-3 font-semibold">Estado</th>
+                    <th class="py-3.5 px-6 font-semibold text-right">Enlace & Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-guests-tbody" class="divide-y divide-champagne/15 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODALES: NUEVA BODA, INVITADO CRUD, ELIMINAR, TOASTS                  -->
+  <!-- ===================================================================== -->
+
+  <!-- Modal Nueva Boda -->
+  <div id="new-wedding-modal" class="fixed inset-0 z-[65] hidden bg-charcoal/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 border border-champagne/35 shadow-2xl">
+      <div class="flex items-center justify-between pb-4 border-b border-champagne/20 mb-5">
+        <h3 class="font-serif text-3xl text-charcoal">Crear Nueva Boda</h3>
+        <button onclick="closeNewWeddingModal()" class="p-2 rounded-full hover:bg-ivory text-charcoal/50">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="createNewWedding(event)" class="space-y-4">
+        <div>
+          <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1">Nombres de los Novios *</label>
+          <input id="nw-names" type="text" required oninput="autoSlugWeddingId(this.value)" placeholder="Ej. Ana & Luis" class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1">ID único de la Boda (URL) *</label>
+          <input id="nw-id" type="text" required pattern="[a-z0-9\-]+" placeholder="ana-luis-2027" class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm font-mono lowercase" />
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1">Archivo de Plantilla HTML</label>
+          <input id="nw-template" type="text" value="editorial.html" required class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1">Fecha del Evento</label>
+          <input id="nw-date" type="date" value="2027-11-20" class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2.5">
+          <button type="button" onclick="closeNewWeddingModal()" class="px-5 py-2.5 rounded-full border border-charcoal/20 text-xs font-medium">Cancelar</button>
+          <button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal hover:bg-champagne hover:text-charcoal text-ivory text-xs uppercase tracking-[0.18em] font-semibold transition-colors">Crear Boda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Invitado Add/Edit -->
+  <div id="guest-modal" class="fixed inset-0 z-[65] hidden bg-charcoal/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 border border-champagne/35 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-4 border-b border-champagne/20 mb-5">
+        <h3 id="guest-modal-title" class="font-serif text-3xl text-charcoal">Nuevo Invitado</h3>
+        <button onclick="closeGuestModal()" class="p-2 rounded-full hover:bg-ivory text-charcoal/50">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveGuestFromModal(event)" class="space-y-4">
+        <input type="hidden" id="gm-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1">Nombre / Familia *</label>
+            <input id="gm-name" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1">Código</label>
+            <input id="gm-code" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm font-mono uppercase" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1">Teléfono / WhatsApp</label>
+          <input id="gm-contact" type="text" placeholder="+59170000000" class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1">Pases Asignados</label>
+            <input id="gm-assigned" type="number" min="1" max="20" value="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1">Estado</label>
+            <select id="gm-status" class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm">
+              <option value="pending">Pendiente</option>
+              <option value="confirmed">Confirmado</option>
+              <option value="declined">No asiste</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-[0.16em] text-charcoal/60 mb-1">Alergias / Notas</label>
+          <input id="gm-dietary" type="text" placeholder="Ninguna" class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-champagne/30 text-sm" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2.5">
+          <button type="button" onclick="closeGuestModal()" class="px-5 py-2.5 rounded-full border border-charcoal/20 text-xs font-medium">Cancelar</button>
+          <button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal hover:bg-champagne hover:text-charcoal text-ivory text-xs uppercase tracking-[0.18em] font-semibold transition-colors">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmación Eliminar -->
+  <div id="delete-modal" class="fixed inset-0 z-[70] hidden bg-charcoal/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-7 border border-champagne/30 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="trash-2" class="w-5 h-5"></i>
+      </div>
+      <h4 id="delete-modal-title" class="font-serif text-2xl text-charcoal mb-2">¿Confirmar eliminación?</h4>
+      <p id="delete-modal-text" class="text-xs text-charcoal/65 mb-6"></p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-full border border-charcoal/20 text-xs font-medium">Cancelar</button>
+        <button onclick="executePendingDelete()" class="flex-1 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition-colors">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] flex flex-col gap-2 pointer-events-none w-[90%] max-w-md"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MULTI-WEDDING ADMIN ENGINE (FIREBASE + LOCALSTORAGE FALLBACK)         -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const LOCAL_STORAGE_KEY = 'atelier_boda_multi_v1';
+
+    function generateKey(len = 8) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function createDefaultWeddingConfig(id, coupleNames = 'Sofía & Mateo', templateFile = 'editorial.html', date = '2027-10-18') {
+      return {
+        id,
+        templateFile,
+        coupleAccessKey: generateKey(8),
+        baseUrl: '',
+        // 1 - 3
+        coupleNames,
+        phrase: '“En ti encontré el hogar al que siempre quiero volver.”',
+        invitationText: 'Con inmensa alegría queremos invitarte a celebrar el comienzo de nuestra nueva historia juntos.',
+        // 4 - 6
+        date,
+        time: '17:00',
+        locationShort: 'Hacienda San Miguel',
+        countdownEnabled: true,
+        countdownLabel: 'Faltan pocos días para el gran día',
+        // 7
+        parentsBlessing: 'Con la bendición de Dios y de nuestros amados padres:',
+        parentsBride: 'Carlos Valenzuela & Elena Ríos',
+        parentsGroom: 'Roberto Mendoza & Patricia Silva',
+        // 8
+        ceremony: {
+          place: 'Capilla de los Olivos',
+          time: '17:00 hrs',
+          address: 'Camino de los Viñedos Km 14',
+          mapUrl: 'https://maps.google.com'
+        },
+        reception: {
+          place: 'Terraza & Jardines',
+          time: '18:30 hrs',
+          address: 'Camino de los Viñedos Km 14',
+          mapUrl: 'https://maps.google.com'
+        },
+        itinerary: [
+          { time: '16:30', title: 'Llegada de Invitados', desc: 'Bienvenida con música de cuerdas.' },
+          { time: '17:00', title: 'Ceremonia', desc: 'Intercambio de votos.' },
+          { time: '18:30', title: 'Cóctel & Cena', desc: 'Brindis y celebración.' }
+        ],
+        // 9
+        dressCode: 'Formal / Etiqueta Rigurosa',
+        dressCodeNote: 'Sugerimos tonos neutros, tierra y dorado. Agradecemos evitar blanco y marfil.',
+        dressCodeColor: '#1C1B19',
+        dressCodePalette: [
+          { hex: '#1C1B19', name: 'Obsidiana' },
+          { hex: '#C5A059', name: 'Dorado' },
+          { hex: '#6B705C', name: 'Oliva' },
+          { hex: '#D8CBB8', name: 'Arena' }
+        ],
+        // 10
+        punctualityEnabled: true,
+        punctualityText: 'Agradecemos tu puntualidad. La ceremonia dará inicio exactamente a la hora indicada.',
+        // 11
+        photosTitle: 'Nuestra Historia en Fotos',
+        photosSubtitle: 'Algunos de nuestros momentos favoritos camino al altar.',
+        // 12
+        sharePhotosEnabled: true,
+        sharePhotosTitle: 'Comparte tus fotos del día',
+        sharePhotosHashtag: '#BodaSofiaYMateo',
+        sharePhotosText: 'Sube las fotos y videos que captures durante la boda a nuestro álbum compartido.',
+        sharePhotosUrl: '',
+        // 13
+        adultsOnlyEnabled: true,
+        adultsOnlyText: 'Amamos a los niños, pero deseamos que disfrutes una noche especial. Invitación exclusiva para adultos.',
+        // 14
+        gifts: {
+          message: 'Tu presencia es nuestro mejor regalo. Si deseas tener un detalle adicional, te compartimos nuestros datos:',
+          bank: 'Banco Ejemplo',
+          holder: coupleNames,
+          account: '0121 8001 5492 8830 14',
+          registryUrl: ''
+        },
+        // 15
+        rsvpEnabled: true,
+        rsvpDeadline: '2027-09-30',
+        rsvpNote: 'Por favor confirma tu asistencia antes de la fecha límite.',
+        // 16 - 17
+        thankYouText: 'Gracias de corazón por acompañarnos y llenar este día de amor y alegría.',
+        farewellText: `¡Te esperamos para celebrar juntos! Con todo nuestro cariño, ${coupleNames}.`,
+        // Música
+        music: {
+          enabled: true,
+          source: 'claro_de_luna',
+          title: 'Claro de Luna',
+          customUrl: ''
+        },
+        // Imágenes
+        images: {
+          hero: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1920&q=85',
+          story1: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=85',
+          story2: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1000&q=85',
+          gallery: [
+            'https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=1200&q=85',
+            'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=85'
+          ]
+        }
+      };
+    }
+
+    const state = {
+      adminTab: 'event',
+      weddings: {},         // { [weddingId]: configObj }
+      guestsByWedding: {},  // { [weddingId]: guest[] }
+      currentWeddingId: null,
+      bulkParsedItems: [],
+      pendingDelete: null,  // { type: 'guest' | 'wedding', id }
+      useCloud: false,
+      db: null,
+      auth: null,
+      user: null,
+      unsubGuests: null
+    };
+
+    // -----------------------------------------------------------------------
+    // PERSISTENCE (FIREBASE FIRESTORE OR LOCALSTORAGE)
+    // -----------------------------------------------------------------------
+    function loadLocalStore() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.weddings && Object.keys(parsed.weddings).length) {
+            state.weddings = parsed.weddings;
+            state.guestsByWedding = parsed.guestsByWedding || {};
+            return;
+          }
+        }
+      } catch {}
+      const defId = 'sofia-mateo-2027';
+      state.weddings = { [defId]: createDefaultWeddingConfig(defId) };
+      state.guestsByWedding = {
+        [defId]: [
+          { id: 'g-jm27k', token: 'JM27K', code: 'BODA-JM27K', name: 'José y María', contact: '+59170112233', assignedPasses: 2, confirmedPasses: 0, status: 'pending', dietary: '', message: '', checkedIn: false, checkedInAt: null },
+          { id: 'g-fm84r', token: 'FM84R', code: 'BODA-FM84R', name: 'Familia Morales', contact: '+59170445566', assignedPasses: 4, confirmedPasses: 4, status: 'confirmed', dietary: 'Sin mariscos', message: '¡Felicidades!', checkedIn: false, checkedInAt: null }
+        ]
+      };
+      saveLocalStore();
+    }
+
+    function saveLocalStore() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+          weddings: state.weddings,
+          guestsByWedding: state.guestsByWedding
+        }));
+      } catch {}
+    }
+
+    async function initApp() {
+      const badgeText = document.getElementById('sync-badge-text');
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const app = initializeApp(JSON.parse(__firebase_config));
+          state.auth = getAuth(app);
+          state.db = getFirestore(app);
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(state.auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(state.auth);
+          }
+          state.user = state.auth.currentUser;
+          if (state.user) {
+            state.useCloud = true;
+            badgeText.textContent = 'Firebase Multi-Boda';
+            subscribeWeddingsCloud();
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Firebase fallback:', err);
+      }
+
+      badgeText.textContent = 'Modo Local (LocalStorage)';
+      loadLocalStore();
+      const firstId = Object.keys(state.weddings)[0];
+      selectWedding(firstId);
+    }
+
+    function subscribeWeddingsCloud() {
+      onSnapshot(collection(state.db, 'weddings'), async (snap) => {
+        if (snap.empty) {
+          const defId = 'sofia-mateo-2027';
+          await setDoc(doc(state.db, 'weddings', defId), createDefaultWeddingConfig(defId));
+          return;
+        }
+        const map = {};
+        snap.forEach((d) => { map[d.id] = { id: d.id, ...d.data() }; });
+        state.weddings = map;
+        if (!state.currentWeddingId || !state.weddings[state.currentWeddingId]) {
+          selectWedding(Object.keys(state.weddings)[0]);
+        } else {
+          renderWeddingSelector();
+          renderActiveWeddingUI();
+        }
+      });
+    }
+
+    function subscribeGuestsCloud(weddingId) {
+      if (state.unsubGuests) state.unsubGuests();
+      state.unsubGuests = onSnapshot(collection(state.db, 'weddings', weddingId, 'guests'), (snap) => {
+        const list = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        state.guestsByWedding[weddingId] = list;
+        renderAdminGuestList();
+      });
+    }
+
+    async function persistCurrentConfig(updated) {
+      const id = state.currentWeddingId;
+      state.weddings[id] = updated;
+      if (state.useCloud) {
+        await setDoc(doc(state.db, 'weddings', id), updated);
+      } else {
+        saveLocalStore();
+      }
+      renderWeddingSelector();
+      renderActiveWeddingUI();
+    }
+
+    async function persistGuest(guestObj) {
+      const id = state.currentWeddingId;
+      const list = state.guestsByWedding[id] || [];
+      const idx = list.findIndex((g) => g.id === guestObj.id);
+      if (idx >= 0) list[idx] = guestObj;
+      else list.push(guestObj);
+      list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      state.guestsByWedding[id] = list;
+
+      if (state.useCloud) {
+        await setDoc(doc(state.db, 'weddings', id, 'guests', guestObj.id), guestObj);
+      } else {
+        saveLocalStore();
+        renderAdminGuestList();
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // WEDDING SELECTION & CREATION
+    // -----------------------------------------------------------------------
+    function getCurrentConfig() {
+      return state.weddings[state.currentWeddingId];
+    }
+
+    function getCurrentGuests() {
+      return state.guestsByWedding[state.currentWeddingId] || [];
+    }
+
+    function selectWedding(weddingId) {
+      if (!state.weddings[weddingId]) return;
+      state.currentWeddingId = weddingId;
+      if (state.useCloud) subscribeGuestsCloud(weddingId);
+      renderWeddingSelector();
+      renderActiveWeddingUI();
+      lucide.createIcons();
+    }
+
+    function renderWeddingSelector() {
+      const sel = document.getElementById('wedding-selector');
+      sel.innerHTML = Object.values(state.weddings)
+        .map((w) => `<option value="${escapeHtml(w.id)}" ${w.id === state.currentWeddingId ? 'selected' : ''}>${escapeHtml(w.coupleNames)} (${escapeHtml(w.id)})</option>`)
+        .join('');
+    }
+
+    function openNewWeddingModal() {
+      document.getElementById('nw-names').value = '';
+      document.getElementById('nw-id').value = '';
+      document.getElementById('nw-template').value = 'editorial.html';
+      document.getElementById('new-wedding-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeNewWeddingModal() {
+      document.getElementById('new-wedding-modal').classList.add('hidden');
+    }
+    function autoSlugWeddingId(val) {
+      const slug = val.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      document.getElementById('nw-id').value = slug ? `${slug}-2027` : '';
+    }
+
+    async function createNewWedding(e) {
+      e.preventDefault();
+      const names = document.getElementById('nw-names').value.trim();
+      const id = document.getElementById('nw-id').value.trim().toLowerCase();
+      const template = document.getElementById('nw-template').value.trim() || 'editorial.html';
+      const date = document.getElementById('nw-date').value || '2027-11-20';
+
+      if (state.weddings[id]) {
+        showToast('Ya existe una boda con ese ID.', 'error');
+        return;
+      }
+      const cfg = createDefaultWeddingConfig(id, names, template, date);
+      state.weddings[id] = cfg;
+      state.guestsByWedding[id] = [];
+
+      if (state.useCloud) {
+        await setDoc(doc(state.db, 'weddings', id), cfg);
+      } else {
+        saveLocalStore();
+      }
+      closeNewWeddingModal();
+      selectWedding(id);
+      showToast(`Boda "${names}" creada con enlace único para novios.`, 'success');
+    }
+
+    function askDeleteWedding() {
+      if (Object.keys(state.weddings).length <= 1) {
+        showToast('Debe existir al menos una boda en el panel.', 'error');
+        return;
+      }
+      const c = getCurrentConfig();
+      state.pendingDelete = { type: 'wedding', id: c.id };
+      document.getElementById('delete-modal-title').textContent = '¿Eliminar esta boda?';
+      document.getElementById('delete-modal-text').textContent = `Se eliminará "${c.coupleNames}" (${c.id}) del administrador.`;
+      document.getElementById('delete-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    // -----------------------------------------------------------------------
+    // URLS & COUPLE PANEL LINK GENERATOR
+    // -----------------------------------------------------------------------
+    function getEffectiveBaseUrl() {
+      const c = getCurrentConfig();
+      const configured = (c?.baseUrl || '').trim().replace(/\/+$/, '');
+      if (configured) return configured;
+      return window.location.origin + window.location.pathname.replace(/\/[^/]*\.html$/i, '');
+    }
+
+    function getCouplePanelLink() {
+      const c = getCurrentConfig();
+      return `${getEffectiveBaseUrl()}/panel-novios.html?boda=${encodeURIComponent(c.id)}&key=${encodeURIComponent(c.coupleAccessKey)}`;
+    }
+
+    function getTemplateLink(guestToken = null) {
+      const c = getCurrentConfig();
+      const tpl = (c.templateFile || 'editorial.html').replace(/^\/+/, '');
+      let url = `${getEffectiveBaseUrl()}/plantillas/${tpl}?boda=${encodeURIComponent(c.id)}`;
+      if (guestToken) url += `&inv=${encodeURIComponent(guestToken)}`;
+      return url;
+    }
+
+    function copyCouplePanelLink() {
+      copyTextToClipboard(getCouplePanelLink(), 'Link del Panel de Novios copiado.');
+    }
+
+    function sendCouplePanelWhatsApp() {
+      const c = getCurrentConfig();
+      const msg = `Hola ${c.coupleNames} ✨\n\nAquí tienen el enlace privado a su *Panel de Novios* para ver confirmaciones y escanear los QR el día de su boda:\n${getCouplePanelLink()}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    async function regenerateCoupleKey() {
+      const c = getCurrentConfig();
+      await persistCurrentConfig({ ...c, coupleAccessKey: generateKey(8) });
+      showToast('Clave regenerada. El enlace anterior dejó de funcionar.', 'info');
+    }
+
+    async function saveTemplateFile() {
+      const val = document.getElementById('adm-template-file').value.trim() || 'editorial.html';
+      await persistCurrentConfig({ ...getCurrentConfig(), templateFile: val });
+      showToast(`Plantilla "${val}" vinculada a esta boda.`, 'success');
+    }
+
+    // -----------------------------------------------------------------------
+    // RENDER UI & POPULATE 17 BLOCKS
+    // -----------------------------------------------------------------------
+    function renderActiveWeddingUI() {
+      const c = getCurrentConfig();
+      if (!c) return;
+
+      document.getElementById('active-wedding-id-badge').textContent = `ID: ${c.id}`;
+      document.getElementById('active-wedding-title').textContent = c.coupleNames;
+      document.getElementById('admin-couple-panel-url').textContent = getCouplePanelLink();
+      document.getElementById('adm-template-file').value = c.templateFile || 'editorial.html';
+      document.getElementById('open-live-template-btn').href = getTemplateLink();
+
+      // Tab 1: 17 Blocks
+      document.getElementById('adm-couple-names').value = c.coupleNames || '';
+      document.getElementById('adm-phrase').value = c.phrase || '';
+      document.getElementById('adm-invitation-text').value = c.invitationText || '';
+      document.getElementById('adm-date').value = c.date || '';
+      document.getElementById('adm-time').value = c.time || '17:00';
+      document.getElementById('adm-location-short').value = c.locationShort || '';
+      document.getElementById('adm-countdown-enabled').checked = !!c.countdownEnabled;
+      document.getElementById('adm-countdown-label').value = c.countdownLabel || '';
+
+      document.getElementById('adm-parents-blessing').value = c.parentsBlessing || '';
+      document.getElementById('adm-parents-bride').value = c.parentsBride || '';
+      document.getElementById('adm-parents-groom').value = c.parentsGroom || '';
+
+      document.getElementById('adm-ceremony-place').value = c.ceremony?.place || '';
+      document.getElementById('adm-ceremony-time').value = c.ceremony?.time || '';
+      document.getElementById('adm-ceremony-address').value = c.ceremony?.address || '';
+      document.getElementById('adm-ceremony-map').value = c.ceremony?.mapUrl || '';
+
+      document.getElementById('adm-reception-place').value = c.reception?.place || '';
+      document.getElementById('adm-reception-time').value = c.reception?.time || '';
+      document.getElementById('adm-reception-address').value = c.reception?.address || '';
+      document.getElementById('adm-reception-map').value = c.reception?.mapUrl || '';
+      renderAdminItineraryEditor();
+
+      document.getElementById('adm-dresscode').value = c.dressCode || '';
+      document.getElementById('adm-dresscode-note').value = c.dressCodeNote || '';
+      const dcCol = c.dressCodeColor || '#1C1B19';
+      document.getElementById('adm-dresscode-color').value = dcCol;
+      document.getElementById('adm-dresscode-color-hex').value = dcCol.toUpperCase();
+      renderAdminPaletteEditor();
+
+      document.getElementById('adm-punctuality-enabled').checked = !!c.punctualityEnabled;
+      document.getElementById('adm-punctuality-text').value = c.punctualityText || '';
+
+      document.getElementById('adm-photos-title').value = c.photosTitle || '';
+      document.getElementById('adm-photos-subtitle').value = c.photosSubtitle || '';
+
+      document.getElementById('adm-share-photos-enabled').checked = !!c.sharePhotosEnabled;
+      document.getElementById('adm-share-photos-title').value = c.sharePhotosTitle || '';
+      document.getElementById('adm-share-photos-hashtag').value = c.sharePhotosHashtag || '';
+      document.getElementById('adm-share-photos-text').value = c.sharePhotosText || '';
+      document.getElementById('adm-share-photos-url').value = c.sharePhotosUrl || '';
+
+      document.getElementById('adm-adults-only-enabled').checked = !!c.adultsOnlyEnabled;
+      document.getElementById('adm-adults-only-text').value = c.adultsOnlyText || '';
+
+      document.getElementById('adm-gifts-message').value = c.gifts?.message || '';
+      document.getElementById('adm-gifts-bank').value = c.gifts?.bank || '';
+      document.getElementById('adm-gifts-holder').value = c.gifts?.holder || '';
+      document.getElementById('adm-gifts-account').value = c.gifts?.account || '';
+      document.getElementById('adm-gifts-registry').value = c.gifts?.registryUrl || '';
+
+      document.getElementById('adm-rsvp-enabled').checked = !!c.rsvpEnabled;
+      document.getElementById('adm-rsvp-deadline').value = c.rsvpDeadline || '';
+      document.getElementById('adm-rsvp-note').value = c.rsvpNote || '';
+
+      document.getElementById('adm-thankyou-text').value = c.thankYouText || '';
+      document.getElementById('adm-farewell-text').value = c.farewellText || '';
+
+      document.getElementById('adm-music-enabled').checked = !!c.music?.enabled;
+      document.getElementById('adm-music-source').value = c.music?.source || 'claro_de_luna';
+      document.getElementById('adm-music-title').value = c.music?.title || '';
+      document.getElementById('adm-music-custom-url').value = c.music?.customUrl || '';
+      onMusicSourceChange();
+
+      // Tab 2 & 3
+      document.getElementById('adm-base-url').value = c.baseUrl || getEffectiveBaseUrl();
+      renderAdminImages();
+      renderAdminGuestList();
+    }
+
+    function switchAdminTab(tabName) {
+      state.adminTab = tabName;
+      ['event', 'images', 'guests'].forEach((t) => {
+        document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`admin-nav-${t}`);
+        if (t === tabName) {
+          btn.classList.add('bg-charcoal', 'text-ivory');
+          btn.classList.remove('text-charcoal/70', 'hover:bg-ivory');
+        } else {
+          btn.classList.remove('bg-charcoal', 'text-ivory');
+          btn.classList.add('text-charcoal/70', 'hover:bg-ivory');
+        }
+      });
+      lucide.createIcons();
+    }
+
+    async function saveAdminEventData(e) {
+      e.preventDefault();
+      const c = getCurrentConfig();
+      const itinerary = Array.from(document.querySelectorAll('.itinerary-row')).map((row) => ({
+        time: row.querySelector('.it-time').value.trim(),
+        title: row.querySelector('.it-title').value.trim(),
+        desc: row.querySelector('.it-desc').value.trim()
+      })).filter((r) => r.title);
+
+      const dressCodePalette = Array.from(document.querySelectorAll('.palette-row')).map((row) => ({
+        hex: row.querySelector('.pal-hex').value,
+        name: row.querySelector('.pal-name').value.trim()
+      }));
+
+      const updated = {
+        ...c,
+        coupleNames: document.getElementById('adm-couple-names').value.trim(),
+        phrase: document.getElementById('adm-phrase').value.trim(),
+        invitationText: document.getElementById('adm-invitation-text').value.trim(),
+        date: document.getElementById('adm-date').value,
+        time: document.getElementById('adm-time').value,
+        locationShort: document.getElementById('adm-location-short').value.trim(),
+        countdownEnabled: document.getElementById('adm-countdown-enabled').checked,
+        countdownLabel: document.getElementById('adm-countdown-label').value.trim(),
+        parentsBlessing: document.getElementById('adm-parents-blessing').value.trim(),
+        parentsBride: document.getElementById('adm-parents-bride').value.trim(),
+        parentsGroom: document.getElementById('adm-parents-groom').value.trim(),
+        ceremony: {
+          place: document.getElementById('adm-ceremony-place').value.trim(),
+          time: document.getElementById('adm-ceremony-time').value.trim(),
+          address: document.getElementById('adm-ceremony-address').value.trim(),
+          mapUrl: document.getElementById('adm-ceremony-map').value.trim()
+        },
+        reception: {
+          place: document.getElementById('adm-reception-place').value.trim(),
+          time: document.getElementById('adm-reception-time').value.trim(),
+          address: document.getElementById('adm-reception-address').value.trim(),
+          mapUrl: document.getElementById('adm-reception-map').value.trim()
+        },
+        itinerary,
+        dressCode: document.getElementById('adm-dresscode').value.trim(),
+        dressCodeNote: document.getElementById('adm-dresscode-note').value.trim(),
+        dressCodeColor: document.getElementById('adm-dresscode-color').value || '#1C1B19',
+        dressCodePalette,
+        punctualityEnabled: document.getElementById('adm-punctuality-enabled').checked,
+        punctualityText: document.getElementById('adm-punctuality-text').value.trim(),
+        photosTitle: document.getElementById('adm-photos-title').value.trim(),
+        photosSubtitle: document.getElementById('adm-photos-subtitle').value.trim(),
+        sharePhotosEnabled: document.getElementById('adm-share-photos-enabled').checked,
+        sharePhotosTitle: document.getElementById('adm-share-photos-title').value.trim(),
+        sharePhotosHashtag: document.getElementById('adm-share-photos-hashtag').value.trim(),
+        sharePhotosText: document.getElementById('adm-share-photos-text').value.trim(),
+        sharePhotosUrl: document.getElementById('adm-share-photos-url').value.trim(),
+        adultsOnlyEnabled: document.getElementById('adm-adults-only-enabled').checked,
+        adultsOnlyText: document.getElementById('adm-adults-only-text').value.trim(),
+        gifts: {
+          message: document.getElementById('adm-gifts-message').value.trim(),
+          bank: document.getElementById('adm-gifts-bank').value.trim(),
+          holder: document.getElementById('adm-gifts-holder').value.trim(),
+          account: document.getElementById('adm-gifts-account').value.trim(),
+          registryUrl: document.getElementById('adm-gifts-registry').value.trim()
+        },
+        rsvpEnabled: document.getElementById('adm-rsvp-enabled').checked,
+        rsvpDeadline: document.getElementById('adm-rsvp-deadline').value,
+        rsvpNote: document.getElementById('adm-rsvp-note').value.trim(),
+        thankYouText: document.getElementById('adm-thankyou-text').value.trim(),
+        farewellText: document.getElementById('adm-farewell-text').value.trim(),
+        music: {
+          enabled: document.getElementById('adm-music-enabled').checked,
+          source: document.getElementById('adm-music-source').value,
+          title: document.getElementById('adm-music-title').value.trim(),
+          customUrl: document.getElementById('adm-music-custom-url').value.trim()
+        }
+      };
+
+      await persistCurrentConfig(updated);
+      showToast('Cambios guardados en vivo.', 'success');
+    }
+
+    // Dynamic Itinerary & Dress Code Palette
+    function renderAdminItineraryEditor() {
+      const list = getCurrentConfig()?.itinerary || [];
+      document.getElementById('adm-itinerary-editor').innerHTML = list.map((item, i) => `
+        <div class="itinerary-row grid grid-cols-1 sm:grid-cols-12 gap-2 bg-ivory p-3 rounded-2xl border border-champagne/20 items-center">
+          <input type="text" value="${escapeHtml(item.time)}" placeholder="17:00" class="it-time sm:col-span-2 px-3 py-2 rounded-xl bg-white border border-champagne/25 text-xs font-mono" />
+          <input type="text" value="${escapeHtml(item.title)}" placeholder="Título" class="it-title sm:col-span-4 px-3 py-2 rounded-xl bg-white border border-champagne/25 text-xs font-medium" />
+          <input type="text" value="${escapeHtml(item.desc)}" placeholder="Descripción" class="it-desc sm:col-span-5 px-3 py-2 rounded-xl bg-white border border-champagne/25 text-xs" />
+          <button type="button" onclick="removeItineraryRow(${i})" class="sm:col-span-1 p-2 rounded-xl hover:bg-rose-50 text-rose-500 flex justify-center">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+    function addItineraryRow() {
+      getCurrentConfig().itinerary.push({ time: '21:00', title: 'Nuevo Momento', desc: '' });
+      renderAdminItineraryEditor();
+    }
+    function removeItineraryRow(i) {
+      getCurrentConfig().itinerary.splice(i, 1);
+      renderAdminItineraryEditor();
+    }
+
+    function syncDressCodeColor(origin) {
+      const picker = document.getElementById('adm-dresscode-color');
+      const hexInp = document.getElementById('adm-dresscode-color-hex');
+      if (origin === 'picker') hexInp.value = picker.value.toUpperCase();
+      else if (/^#[0-9A-Fa-f]{6}$/.test(hexInp.value.trim())) picker.value = hexInp.value.trim();
+    }
+    function renderAdminPaletteEditor() {
+      const list = getCurrentConfig()?.dressCodePalette || [];
+      document.getElementById('adm-dresscode-palette-editor').innerHTML = list.map((sw, i) => `
+        <div class="palette-row flex items-center gap-2 bg-white p-2 rounded-xl border border-champagne/25">
+          <input type="color" value="${escapeHtml(sw.hex || '#C5A059')}" class="pal-hex w-9 h-9 rounded-lg border border-champagne/30 cursor-pointer p-0.5 shrink-0" />
+          <input type="text" value="${escapeHtml(sw.name || '')}" placeholder="Nombre del tono" class="pal-name flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-ivory border border-champagne/20 text-xs" />
+          <button type="button" onclick="removePaletteColorRow(${i})" class="p-1.5 rounded-lg hover:bg-rose-50 text-rose-500 shrink-0">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+    function addPaletteColorRow() {
+      getCurrentConfig().dressCodePalette.push({ hex: '#C5A059', name: 'Nuevo tono' });
+      renderAdminPaletteEditor();
+    }
+    function removePaletteColorRow(i) {
+      getCurrentConfig().dressCodePalette.splice(i, 1);
+      renderAdminPaletteEditor();
+    }
+    function onMusicSourceChange() {
+      const src = document.getElementById('adm-music-source').value;
+      document.getElementById('adm-music-custom-box').classList.toggle('hidden', src !== 'custom');
+    }
+
+    // -----------------------------------------------------------------------
+    // IMAGES MANAGER
+    // -----------------------------------------------------------------------
+    function renderAdminImages() {
+      const imgs = getCurrentConfig()?.images || { gallery: [] };
+      ['hero', 'story1', 'story2'].forEach((k) => {
+        document.getElementById(`adm-prev-${k}`).src = imgs[k] || '';
+        document.getElementById(`adm-url-${k}`).value = imgs[k]?.startsWith('data:') ? '' : (imgs[k] || '');
+      });
+      document.getElementById('adm-gallery-list').innerHTML = (imgs.gallery || []).map((url, idx) => `
+        <div class="relative rounded-2xl overflow-hidden border border-champagne/25 bg-ivory h-36">
+          <img src="${escapeHtml(url)}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeGalleryImage(${idx})" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-charcoal/80 hover:bg-rose-600 text-white flex items-center justify-center">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+    async function updateMainImageUrl(key, url) {
+      if (!url.trim()) return;
+      const c = getCurrentConfig();
+      await persistCurrentConfig({ ...c, images: { ...c.images, [key]: url.trim() } });
+      showToast('Imagen actualizada.', 'success');
+    }
+    async function addGalleryUrl() {
+      const inp = document.getElementById('adm-new-gallery-url');
+      if (!inp.value.trim()) return;
+      const c = getCurrentConfig();
+      await persistCurrentConfig({ ...c, images: { ...c.images, gallery: [...(c.images.gallery || []), inp.value.trim()] } });
+      inp.value = '';
+      showToast('Foto agregada.', 'success');
+    }
+    async function removeGalleryImage(idx) {
+      const c = getCurrentConfig();
+      const gallery = [...(c.images.gallery || [])];
+      gallery.splice(idx, 1);
+      await persistCurrentConfig({ ...c, images: { ...c.images, gallery } });
+      showToast('Foto eliminada.', 'info');
+    }
+    function handleLocalImageUpload(event, target) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = async () => {
+          const maxDim = target === 'hero' ? 1200 : 800;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL('image/jpeg', 0.72);
+          const c = getCurrentConfig();
+          if (target === 'gallery') {
+            await persistCurrentConfig({ ...c, images: { ...c.images, gallery: [...(c.images.gallery || []), compressed] } });
+          } else {
+            await persistCurrentConfig({ ...c, images: { ...c.images, [target]: compressed } });
+          }
+          showToast('Imagen optimizada y guardada.', 'success');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    // -----------------------------------------------------------------------
+    // GUESTS, BULK IMPORT & CSV
+    // -----------------------------------------------------------------------
+    async function saveBaseUrl() {
+      const val = document.getElementById('adm-base-url').value.trim().replace(/\/+$/, '');
+      await persistCurrentConfig({ ...getCurrentConfig(), baseUrl: val });
+      showToast('Dominio base actualizado.', 'success');
+    }
+
+    function fillBulkExample() {
+      document.getElementById('bulk-guests-textarea').value = 'Roberto y Claudia Vega, 2, +59170123456\nFamilia López - 4\nAndrea Quiroga, 1';
+      parseBulkPreview();
+    }
+
+    function parseBulkPreview() {
+      const raw = document.getElementById('bulk-guests-textarea').value || '';
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const container = document.getElementById('bulk-preview-container');
+      if (!lines.length) { state.bulkParsedItems = []; container.classList.add('hidden'); return; }
+
+      const parsed = lines.map((line) => {
+        const parts = line.split(/[,|;\t]|\s-\s/).map((p) => p.trim()).filter(Boolean);
+        const token = generateKey(5);
+        return {
+          id: `g-${token.toLowerCase()}`,
+          token,
+          code: `BODA-${token}`,
+          name: parts[0],
+          assignedPasses: Math.max(1, Math.min(20, parseInt(parts[1], 10) || 2)),
+          contact: parts[2] || '',
+          confirmedPasses: 0,
+          status: 'pending',
+          dietary: '',
+          message: '',
+          checkedIn: false,
+          checkedInAt: null
+        };
+      }).filter((x) => x.name);
+
+      state.bulkParsedItems = parsed;
+      container.classList.toggle('hidden', !parsed.length);
+      document.getElementById('bulk-preview-count').textContent = `${parsed.length} invitados listos para importar`;
+      document.getElementById('bulk-preview-tbody').innerHTML = parsed.map((i) => `
+        <tr>
+          <td class="py-2.5 px-4 font-medium">${escapeHtml(i.name)}</td>
+          <td class="py-2.5 px-3">${i.assignedPasses}</td>
+          <td class="py-2.5 px-3 text-charcoal/65">${escapeHtml(i.contact || '—')}</td>
+          <td class="py-2.5 px-3 font-mono text-olive">${escapeHtml(i.token)}</td>
+          <td class="py-2.5 px-4 font-mono font-semibold text-champagneDark">${escapeHtml(i.code)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function importBulkGuests() {
+      const items = [...state.bulkParsedItems];
+      for (const g of items) await persistGuest(g);
+      document.getElementById('bulk-guests-textarea').value = '';
+      state.bulkParsedItems = [];
+      document.getElementById('bulk-preview-container').classList.add('hidden');
+      showToast(`${items.length} invitados importados.`, 'success');
+    }
+
+    function renderAdminGuestList() {
+      const q = (document.getElementById('admin-guest-search')?.value || '').trim().toLowerCase();
+      const filtered = getCurrentGuests().filter((g) => !q || g.name.toLowerCase().includes(q) || g.code.toLowerCase().includes(q));
+      const tbody = document.getElementById('admin-guests-tbody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-xs text-charcoal/50">Sin invitados registrados en esta boda.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map((g) => `
+        <tr class="hover:bg-ivory/60 transition-colors">
+          <td class="py-4 px-6">
+            <p class="font-medium text-charcoal">${escapeHtml(g.name)}</p>
+            <p class="text-xs font-mono text-champagneDark mt-0.5">${escapeHtml(g.code)} <span class="text-charcoal/40 font-sans">· ${escapeHtml(g.contact || 'Sin teléfono')}</span></p>
+          </td>
+          <td class="py-4 px-3 text-xs whitespace-nowrap">
+            <span class="font-semibold">${g.confirmedPasses || 0} / ${g.assignedPasses}</span> pases
+          </td>
+          <td class="py-4 px-3 whitespace-nowrap">${getStatusBadgeHtml(g.status, g.checkedIn)}</td>
+          <td class="py-4 px-6 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="copyPersonalLink('${g.id}')" class="px-2.5 py-1.5 rounded-xl bg-ivory hover:bg-champagne hover:text-charcoal border border-champagne/30 text-[11px] font-medium inline-flex items-center gap-1">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i><span>Copiar Link</span>
+              </button>
+              <button onclick="sendWhatsAppInvite('${g.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-emerald-800 text-[11px] font-medium inline-flex items-center gap-1">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i><span>WhatsApp</span>
+              </button>
+              <button onclick="openGuestModal('${g.id}')" class="p-1.5 rounded-xl hover:bg-ivory text-charcoal/65"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+              <button onclick="askDeleteGuest('${g.id}')" class="p-1.5 rounded-xl hover:bg-rose-50 text-charcoal/45 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function copyPersonalLink(guestId) {
+      const g = getCurrentGuests().find((x) => x.id === guestId);
+      if (!g) return;
+      copyTextToClipboard(getTemplateLink(g.token), `Link de ${g.name} copiado.`);
+    }
+
+    function sendWhatsAppInvite(guestId) {
+      const g = getCurrentGuests().find((x) => x.id === guestId);
+      const c = getCurrentConfig();
+      if (!g) return;
+      const link = getTemplateLink(g.token);
+      const msg = `✨ ¡Hola ${g.name}! ✨\n\nTe invitamos a nuestra boda (${c.coupleNames}).\nPases reservados: *${g.assignedPasses}*\n\nAbre tu invitación aquí:\n${link}\n\nCódigo: *${g.code}*`;
+      const phone = (g.contact || '').replace(/[^\d]/g, '');
+      window.open(phone.length >= 7 ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function openGuestModal(guestId = null) {
+      const g = guestId ? getCurrentGuests().find((x) => x.id === guestId) : null;
+      const tok = generateKey(5);
+      document.getElementById('guest-modal-title').textContent = g ? 'Editar Invitado' : 'Nuevo Invitado';
+      document.getElementById('gm-id').value = g ? g.id : '';
+      document.getElementById('gm-name').value = g ? g.name : '';
+      document.getElementById('gm-code').value = g ? g.code : `BODA-${tok}`;
+      document.getElementById('gm-contact').value = g ? (g.contact || '') : '';
+      document.getElementById('gm-assigned').value = g ? g.assignedPasses : 2;
+      document.getElementById('gm-status').value = g ? g.status : 'pending';
+      document.getElementById('gm-dietary').value = g ? (g.dietary || '') : '';
+      document.getElementById('guest-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeGuestModal() {
+      document.getElementById('guest-modal').classList.add('hidden');
+    }
+    async function saveGuestFromModal(e) {
+      e.preventDefault();
+      const id = document.getElementById('gm-id').value;
+      const existing = getCurrentGuests().find((x) => x.id === id);
+      const status = document.getElementById('gm-status').value;
+      const assigned = Math.max(1, Number(document.getElementById('gm-assigned').value) || 1);
+      const rawCode = document.getElementById('gm-code').value.trim().toUpperCase();
+      const token = existing ? existing.token : (rawCode.replace(/^BODA-/i, '') || generateKey(5));
+
+      await persistGuest({
+        id: existing ? existing.id : `g-${token.toLowerCase()}`,
+        token,
+        code: rawCode || `BODA-${token}`,
+        name: document.getElementById('gm-name').value.trim(),
+        contact: document.getElementById('gm-contact').value.trim(),
+        assignedPasses: assigned,
+        confirmedPasses: status === 'confirmed' ? Math.min(existing?.confirmedPasses || assigned, assigned) : 0,
+        status,
+        dietary: document.getElementById('gm-dietary').value.trim(),
+        message: existing?.message || '',
+        checkedIn: existing?.checkedIn || false,
+        checkedInAt: existing?.checkedInAt || null
+      });
+      closeGuestModal();
+      showToast(existing ? 'Invitado actualizado.' : 'Invitado agregado.', 'success');
+    }
+
+    function askDeleteGuest(guestId) {
+      const g = getCurrentGuests().find((x) => x.id === guestId);
+      if (!g) return;
+      state.pendingDelete = { type: 'guest', id: guestId };
+      document.getElementById('delete-modal-title').textContent = '¿Eliminar Invitado?';
+      document.getElementById('delete-modal-text').textContent = `Se eliminará a "${g.name}" (${g.code}).`;
+      document.getElementById('delete-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeDeleteModal() {
+      state.pendingDelete = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+    async function executePendingDelete() {
+      if (!state.pendingDelete) return;
+      const { type, id } = state.pendingDelete;
+      if (type === 'guest') {
+        const wId = state.currentWeddingId;
+        state.guestsByWedding[wId] = getCurrentGuests().filter((g) => g.id !== id);
+        if (state.useCloud) await deleteDoc(doc(state.db, 'weddings', wId, 'guests', id));
+        else { saveLocalStore(); renderAdminGuestList(); }
+        showToast('Invitado eliminado.', 'info');
+      } else if (type === 'wedding') {
+        delete state.weddings[id];
+        delete state.guestsByWedding[id];
+        if (state.useCloud) await deleteDoc(doc(state.db, 'weddings', id));
+        else saveLocalStore();
+        selectWedding(Object.keys(state.weddings)[0]);
+        showToast('Boda eliminada.', 'info');
+      }
+      closeDeleteModal();
+    }
+
+    function exportGuestsCSV() {
+      const headers = ['Token', 'Codigo', 'Nombre', 'Contacto', 'Pases Asignados', 'Pases Confirmados', 'Estado', 'Alergias', 'Enlace'];
+      const rows = getCurrentGuests().map((g) => [
+        g.token, g.code, g.name, g.contact || '', g.assignedPasses, g.confirmedPasses, g.status, g.dietary || '', getTemplateLink(g.token)
+      ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Invitados-${state.currentWeddingId}.csv`;
+      a.click();
+      showToast('CSV descargado.', 'success');
+    }
+
+    // -----------------------------------------------------------------------
+    // HELPERS
+    // -----------------------------------------------------------------------
+    function getStatusBadgeHtml(status, checkedIn) {
+      if (checkedIn) return `<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-oliveLight text-olive border border-olive/30">Check-in</span>`;
+      if (status === 'confirmed') return `<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Confirmado</span>`;
+      if (status === 'declined') return `<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">No asiste</span>`;
+      return `<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Pendiente</span>`;
+    }
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"').replace(/'/g, ''');
+    }
+    function copyTextToClipboard(text, msg) {
+      navigator.clipboard?.writeText(text).then(() => showToast(msg, 'success')).catch(() => {
+        const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        showToast(msg, 'success');
+      });
+    }
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const styles = { success: 'bg-charcoal text-ivory border-champagne', error: 'bg-rose-700 text-white border-rose-400', info: 'bg-charcoal text-ivory border-ivory/25' };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-5 py-3.5 rounded-2xl border shadow-xl text-xs font-medium transition-all ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    Object.assign(window, {
+      selectWedding, openNewWeddingModal, closeNewWeddingModal, autoSlugWeddingId, createNewWedding, askDeleteWedding,
+      copyCouplePanelLink, sendCouplePanelWhatsApp, regenerateCoupleKey, saveTemplateFile,
+      switchAdminTab, saveAdminEventData, addItineraryRow, removeItineraryRow,
+      syncDressCodeColor, addPaletteColorRow, removePaletteColorRow, onMusicSourceChange,
+      updateMainImageUrl, addGalleryUrl, removeGalleryImage, handleLocalImageUpload,
+      saveBaseUrl, fillBulkExample, parseBulkPreview, importBulkGuests,
+      renderAdminGuestList, copyPersonalLink, sendWhatsAppInvite, openGuestModal, closeGuestModal, saveGuestFromModal,
+      askDeleteGuest, closeDeleteModal, executePendingDelete, exportGuestsCSV
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchAdminTab('event');
+      initApp();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
